@@ -102,3 +102,10 @@ def test_embedding_bag_equals_linear(encoding):
         linear.weight.copy_(bag.weight[:-1].T)
     codes = encoding.encode(example_rows())
     assert torch.allclose(bag(codes), linear(encoding.to_one_hot(codes)), atol=1e-6)
+
+
+def test_close_thresholds_get_distinct_labels() -> None:
+    rows_df = pl.DataFrame({"weight": [999_999.0, 1_000_000.0, 1_000_001.0]})
+    encoding = CategoricalEncoding.infer(rows_df, columns=["weight"], ordinal_thresholds={"weight": [1_000_000, 1_000_001]})
+    decoded = encoding.decode(encoding.to_one_hot(encoding.encode(rows_df)) * 20 - 10)
+    assert decoded.values["weight"].to_list() == ["<1000000", "1000000 to <1000001", ">=1000001"]

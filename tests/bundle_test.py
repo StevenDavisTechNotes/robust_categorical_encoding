@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 import torch
 from helpers import COLUMNS, make_rows
@@ -59,3 +61,22 @@ def test_unreadable_and_missing_files(tmp_path):
         load_bundle(tmp_path / "junk.pt")
     with pytest.raises(FileNotFoundError):
         load_bundle(tmp_path / "missing.pt")
+
+
+@pytest.mark.parametrize("changes", [
+    {"encoding": None},
+    {"encoding": "junk"},
+    {"model_config": "junk"},
+    {"state_dict": None},
+    {"state_dict": {"w": 1}},
+    {"fingerprint": None},
+    {"metadata": "junk"},
+])
+def test_damaged_bundles_are_rejected(tmp_path: Path, encoding: CategoricalEncoding, changes: dict[str, object]) -> None:
+    """A change to None removes the key."""
+    path = tmp_path / "model.pt"
+    save_bundle(path, encoding, {"w": torch.zeros(3)}, {})
+    payload = {k: v for k, v in {**torch.load(path, weights_only=True), **changes}.items() if v is not None}
+    torch.save(payload, path)
+    with pytest.raises(BundleError):
+        load_bundle(path)

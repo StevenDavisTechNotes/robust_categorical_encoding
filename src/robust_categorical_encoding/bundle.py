@@ -65,7 +65,12 @@ def load_bundle(path: Path) -> Bundle:
     found = p.get("format_version") if isinstance(p, dict) else None
     if found != FORMAT_VERSION:
         raise BundleError(f"{path} has format version {found}, but this package reads {FORMAT_VERSION}. Retrain the model.")
-    encoding, config = CategoricalEncoding.model_validate_json(p["encoding"]), json.loads(p["model_config"])
-    if _fingerprint(encoding, config, p["state_dict"]) != p["fingerprint"]:
+    try:
+        encoding, config = CategoricalEncoding.model_validate_json(p["encoding"]), json.loads(p["model_config"])
+        bundle = Bundle(encoding, config, p["state_dict"], p["fingerprint"], json.loads(p["metadata"]))
+        digest = _fingerprint(encoding, config, bundle.state_dict)
+    except Exception as error:
+        raise BundleError(f"{path} has missing or damaged contents") from error
+    if digest != bundle.fingerprint:
         raise BundleError(f"{path} does not match its fingerprint")
-    return Bundle(encoding, config, p["state_dict"], p["fingerprint"], json.loads(p["metadata"]))
+    return bundle

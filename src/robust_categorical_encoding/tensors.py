@@ -79,10 +79,16 @@ def loss(columns: Columns, scores: torch.Tensor, target_codes: torch.Tensor, mas
     return torch.stack(terms).mean() if terms else scores.sum() * 0.0
 
 
+def _number(value: float) -> str:
+    """The shortest text that reads back as exactly this number, so that different thresholds never look alike."""
+    return repr(value).removesuffix(".0")
+
+
 def _band_label(low: float | None, high: float | None) -> str:
+    upper = "" if high is None else _number(high)
     if low is None:
-        return f"<{high:g}"
-    return f">={low:g}" if high is None else f"{low:g} to <{high:g}"
+        return f"<{upper}"
+    return f">={_number(low)}" if high is None else f"{_number(low)} to <{upper}"
 
 
 def _decode_ordinal(c: ColumnEncoding, logits: torch.Tensor) -> tuple[pl.Series, pl.Series]:
