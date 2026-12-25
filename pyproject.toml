@@ -1,0 +1,43 @@
+[project]
+name = "robust-categorical-encoding"
+version = "0.1.0"
+description = "Categorical encoding that learns from data and leaves room for new values."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.3,<3",
+    "polars>=2.1,<3",
+    "pydantic>=2.14,<3",
+    "torch>=2.11,<3",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7",
+    "pytest>=9.2",
+    "ty>=0.0.99",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+# Development only: uv does not publish its sources in the package metadata.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+addopts = "-ra -q"
+testpaths = ["tests"]
+python_files = "*_test.py"
+
+[tool.ty.environment]
+python-version = "3.12"
